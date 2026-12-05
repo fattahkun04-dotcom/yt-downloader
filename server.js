@@ -43,12 +43,14 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Validate YouTube URL
+// Validate YouTube URL (supports both single video and playlist URLs)
 function isValidUrl(url) {
   if (!url || typeof url !== 'string') return false;
 
-  const match = url.match(/(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
-  return Boolean(match && match[1]);
+  const videoMatch = url.match(/(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
+  const playlistMatch = url.match(/(?:https?:\/\/)?(?:www\.)?youtube\.com\/playlist\?.*\b(?:list)=([a-zA-Z0-9_-]+)/i);
+
+  return Boolean(videoMatch || playlistMatch);
 }
 
 // Format duration from seconds to HH:MM:SS or MM:SS
@@ -70,13 +72,19 @@ function sanitizeFilename(filename) {
 }
 
 function getFirefoxCookieArgs() {
+  if (process.env.USE_FIREFOX_COOKIES !== 'true') return [];
+
   const profilesDir = path.join(process.env.APPDATA || '', 'Mozilla', 'Firefox', 'Profiles');
 
   try {
     const hasCookieDatabase = fs.readdirSync(profilesDir, { withFileTypes: true }).some((profile) =>
       profile.isDirectory() && fs.existsSync(path.join(profilesDir, profile.name, 'cookies.sqlite'))
     );
-    return hasCookieDatabase ? ['--cookies-from-browser', 'firefox'] : [];
+    if (hasCookieDatabase) {
+      console.log('⚠️ Using Firefox cookies (may trigger JS challenges)');
+      return ['--cookies-from-browser', 'firefox'];
+    }
+    return [];
   } catch (e) {
     return [];
   }
@@ -451,22 +459,47 @@ app.get('/api/playlist', async (req, res) => {
     
     const output = await runYtDlp(args);
     const lines = output.trim().split('\n');
-    const urls = [];
+    const allSongs = [];
     
     for (const line of lines) {
       if (!line) continue;
       try {
         const item = JSON.parse(line);
-        if (item.url) urls.push(item.url);
-        else if (item.id) urls.push(`https://www.youtube.com/watch?v=${item.id}`);
+        allSongs.push({
+          url: item.url || `https://www.youtube.com/watch?v=${item.id}`,
+          id: item.id,
+          title: item.title || 'Unknown Title',
+          thumbnail: item.thumbnail || '',
+          duration: formatDuration(item.duration || 0),
+          durationSeconds: item.duration || 0,
+          position: item.playlist_index || allSongs.length + 1
+        });
       } catch (e) {}
     }
-    
-    if (urls.length === 0) {
+
+    if (allSongs.length === 0) {
       return res.status(404).json({ error: 'No videos found in this playlist' });
     }
-    
-    res.json({ urls });
+
+    // Pagination: default 50 songs per page, max 200
+    const DEFAULT_LIMIT = 50;
+    const MAX_LIMIT = 200;
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || DEFAULT_LIMIT, 1), MAX_LIMIT);
+
+    const startIndex = (page - 1) * limit;
+    const endIndex = startIndex + limit;
+    const songs = allSongs.slice(startIndex, endIndex);
+
+    res.json({
+      songs,
+      page,
+      limit,
+      total: allSongs.length,
+      hasNext: endIndex < allSongs.length,
+      hasPrev: page > 1,
+      totalPages: Math.ceil(allSongs.length / limit)
+    });
   } catch (error) {
     console.error('❌ Playlist error:', error.message);
     res.status(500).json({ error: 'Failed to extract playlist. Make sure the playlist is public.' });

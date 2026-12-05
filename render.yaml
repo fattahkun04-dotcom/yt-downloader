@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: yt-downloader
+    env: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: ./
+    envVars:
+      - key: NODE_ENV
+        value: production
+    disk:
+      name: temp-disk
+      mountPath: /app/temp
+      sizeGB: 1

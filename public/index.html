@@ -3,203 +3,293 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YT Media Downloader</title>
-    <!-- Google Fonts: Plus Jakarta Sans for a premium, geometric look -->
+    <title>YT Downloader — Audio & Video Extractor</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Lucide Icons for professional SVGs -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Background glowing orbs for depth -->
-    <div class="bg-orb orb-1"></div>
-    <div class="bg-orb orb-2"></div>
+    <!-- Background ambience -->
+    <div class="bg-ambience">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
 
-    <div class="container">
-        <header>
-            <div class="logo-wrapper">
-                <i data-lucide="headphones" class="logo-icon"></i>
+    <div class="shell">
+        <header class="shell-header">
+            <div class="brand">
+                <div class="brand-mark">
+                    <i data-lucide="music-2"></i>
+                </div>
+                <div class="brand-text">
+                    <div class="brand-name">YT Downloader</div>
+                    <div class="brand-tag">Audio &amp; Video Extractor</div>
+                </div>
             </div>
-            <h1>YT Media Downloader</h1>
-            <p class="subtitle">Download video or extract high-quality audio from YouTube.</p>
+            <div class="shell-actions">
+                <a href="#" class="btn-ghost" title="Legal">
+                    <i data-lucide="file-text"></i>
+                </a>
+            </div>
         </header>
 
-        <main class="glass-panel">
-            <!-- Tab Navigation -->
-            <div class="tabs">
-                <button class="tab-btn active" data-tab="single">
-                    <i data-lucide="music"></i> Single Download
+        <main class="shell-main">
+            <!-- Main Tabs -->
+            <div class="tabs-wrap">
+                <button class="tab active" data-tab="single">
+                    <i data-lucide="music"></i>
+                    <span>Single Download</span>
                 </button>
-                <button class="tab-btn" data-tab="batch">
-                    <i data-lucide="layers"></i> Batch Download
+                <button class="tab" data-tab="batch">
+                    <i data-lucide="layers"></i>
+                    <span>Batch Download</span>
                 </button>
             </div>
 
-            <!-- Single Download Tab -->
-            <div id="singleTab" class="tab-content active">
-                <div class="input-section">
-                    <label for="videoUrl">Video URL</label>
-                    <div class="input-group">
-                        <div class="input-wrapper">
-                            <i data-lucide="link" class="input-icon"></i>
-                            <input 
-                                type="text" 
-                                id="videoUrl" 
-                                placeholder="Paste youtube link here..." 
-                                autocomplete="off"
-                            >
-                        </div>
-                        <button id="checkInfoBtn" class="btn btn-primary">
-                            <i data-lucide="search"></i> Fetch
-                        </button>
-                    </div>
-                    <p id="urlError" class="error-message"></p>
-                </div>
-
-                <div id="loading" class="loading hidden">
-                    <div class="spinner"></div>
-                    <p>Fetching video details...</p>
-                </div>
-
-                <div id="videoInfo" class="video-info hidden">
-                    <div class="info-card">
-                        <div class="thumbnail-wrapper">
-                            <img id="videoThumbnail" src="" alt="Thumbnail" class="thumbnail">
-                            <div class="duration-badge" id="videoDuration"></div>
-                        </div>
-                        <div class="info-details">
-                            <h2 id="videoTitle"></h2>
-                            <div class="info-meta">
-                                <span class="meta-item">
-                                    <i data-lucide="user"></i>
-                                    <span id="videoAuthor"></span>
-                                </span>
+            <!-- ============ SINGLE DOWNLOAD TAB ============ -->
+            <section id="tab-single" class="tab-panel active">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="input-row">
+                            <div class="field-wrap">
+                                <label class="field-label">YouTube URL</label>
+                                <div class="field-inner">
+                                    <i data-lucide="link" class="field-icon"></i>
+                                    <input 
+                                        type="text" 
+                                        id="videoUrl" 
+                                        placeholder="https://youtu.be/..." 
+                                        autocomplete="off"
+                                    >
+                                </div>
+                                <p id="urlError" class="field-error"></p>
                             </div>
-                            <div class="download-options">
-                                <label for="downloadFormat">Download format</label>
-                                <select id="downloadFormat">
-                                    <option value="audio">Audio MP3</option>
-                                    <option value="video">Video MP4 (up to 1080p 60 fps)</option>
-                                </select>
-                            </div>
-                            <div class="btn-group" style="display: flex; gap: 12px; margin-top: 12px;">
-                                <button id="downloadBtn" class="btn btn-success" style="flex: 2; margin-top: 0;">
-                                    <i data-lucide="download"></i> Download MP3
-                                </button>
-                                <button id="transcriptBtn" class="btn btn-outline" style="flex: 1; margin-top: 0;" title="Download transcript/subtitles if available">
-                                    <i data-lucide="file-text"></i> Transcript
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Batch Download Tab -->
-            <div id="batchTab" class="tab-content">
-                <div class="input-section">
-                    <div class="batch-header">
-                        <i data-lucide="file-text" class="section-icon"></i>
-                        <div>
-                            <h3 class="section-title">Batch Processing</h3>
-                            <p class="section-desc">Download multiple audios at once via a text file or manual entry.</p>
-                        </div>
-                    </div>
-                    
-                    <div class="upload-area" id="uploadArea">
-                        <i data-lucide="upload-cloud" class="upload-icon"></i>
-                        <p class="upload-text">Drag & drop a list file here</p>
-                        <p class="upload-or">or</p>
-                        <label class="btn btn-outline upload-btn">
-                            Browse Files
-                            <input type="file" id="batchFileInput" accept=".txt,.csv,.list" hidden>
-                        </label>
-                        <p class="upload-hint">Supported: .txt, .csv, .list (one URL per line)</p>
-                    </div>
-
-                    <!-- Extract Playlist -->
-                    <div class="playlist-section">
-                        <div class="divider"><span>OR EXTRACT PLAYLIST</span></div>
-                        <div class="input-group mb-3">
-                            <div class="input-wrapper">
-                                <i data-lucide="list-video" class="input-icon"></i>
-                                <input type="text" id="playlistUrl" placeholder="Paste YouTube Playlist URL..." autocomplete="off">
-                            </div>
-                            <button id="extractPlaylistBtn" class="btn btn-outline">
-                                <i data-lucide="cloud-lightning"></i> Extract
+                            <button id="checkInfoBtn" class="btn btn-primary">
+                                <i data-lucide="search"></i> Fetch Info
                             </button>
                         </div>
                     </div>
+                </div>
 
-                    <!-- Or paste URLs directly -->
-                    <div class="paste-section">
-                        <div class="divider"><span>OR PASTE URLS</span></div>
-                        <div class="textarea-wrapper">
-                            <textarea 
-                                id="batchUrls" 
-                                placeholder="URLs will appear here...&#10;https://www.youtube.com/watch?v=..."
-                                rows="4"
-                            ></textarea>
+                <div id="loading" class="loader-overlay hidden">
+                    <div class="loader">
+                        <div class="loader-ring"></div>
+                    </div>
+                    <p class="loader-text">Fetching video details...</p>
+                </div>
+
+                <div id="videoInfo" class="video-info-panel hidden">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="media-row">
+                                <div class="thumb-wrap">
+                                    <img id="videoThumbnail" src="" alt="Thumbnail" class="thumb-img">
+                                    <div class="thumb-badge" id="videoDuration"></div>
+                                </div>
+                                <div class="media-info">
+                                    <h3 id="videoTitle" class="media-title"></h3>
+                                    <div class="media-meta">
+                                        <span class="meta-chip">
+                                            <i data-lucide="user"></i>
+                                            <span id="videoAuthor"></span>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="media-actions">
+                                    <div class="format-select">
+                                        <label class="format-label">Format</label>
+                                        <select id="downloadFormat">
+                                            <option value="audio">Audio MP3</option>
+                                            <option value="video">Video MP4 (up to 1080p 60fps)</option>
+                                        </select>
+                                    </div>
+                                    <div class="action-buttons">
+                                        <button id="downloadBtn" class="btn btn-success btn-wide">
+                                            <i data-lucide="download"></i> Download MP3
+                                        </button>
+                                        <button id="transcriptBtn" class="btn btn-outline" title="Download transcript/subtitles">
+                                            <i data-lucide="file-text"></i> Transcript
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <button id="startBatchBtn" class="btn btn-success btn-large mt-3">
-                            <i data-lucide="zap"></i> Start Batch Download
-                        </button>
+                    </div>
+                </div>
+
+                <div id="downloadLoading" class="loader-overlay hidden">
+                    <div class="loader">
+                        <div class="loader-ring"></div>
+                    </div>
+                    <p class="loader-text">Converting audio...</p>
+                </div>
+
+                <div id="errorMessage" class="alert alert-error hidden">
+                    <i data-lucide="alert-circle" class="alert-icon"></i>
+                    <div class="alert-body">
+                        <p id="errorText"></p>
+                    </div>
+                    <button id="closeError" class="btn-icon-close">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ============ BATCH DOWNLOAD TAB ============ -->
+            <section id="tab-batch" class="tab-panel hidden">
+                <!-- Sub-tabs -->
+                <div class="sub-tabs-wrap">
+                    <button class="sub-tab" data-subtab="manual">
+                        <i data-lucide="file-text"></i>
+                        <span>Manual Batch</span>
+                    </button>
+                    <button class="sub-tab active" data-subtab="playlist">
+                        <i data-lucide="list-video"></i>
+                        <span>Playlist Downloader</span>
+                    </button>
+                </div>
+
+                <!-- Manual Batch Panel -->
+                <div id="panel-manual" class="sub-panel active">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="section-label">Add URLs</div>
+                            <div class="drop-zone" id="uploadArea">
+                                <i data-lucide="upload-cloud" class="drop-icon"></i>
+                                <div class="drop-text">
+                                    <strong>Drag &amp; drop a list file</strong>
+                                    <p>or click to browse</p>
+                                </div>
+                                <label class="btn btn-outline btn-small drop-btn">
+                                    Browse Files
+                                    <input type="file" id="batchFileInput" accept=".txt,.csv,.list" hidden>
+                                </label>
+                                <p class="drop-hint">Supported: .txt, .csv, .list (one URL per line)</p>
+                            </div>
+
+                            <div class="textarea-section mt-4">
+                                <label class="field-label">Or paste URLs directly</label>
+                                <div class="field-inner">
+                                    <textarea 
+                                        id="batchUrls" 
+                                        placeholder="https://www.youtube.com/watch?v=...
+https://youtu.be/..."
+                                        rows="4"
+                                    ></textarea>
+                                </div>
+                            </div>
+
+                            <button id="startBatchBtn" class="btn btn-success btn-wide mt-4">
+                                <i data-lucide="zap"></i> Start Batch Download
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Playlist Downloader Panel -->
+                <div id="panel-playlist" class="sub-panel hidden">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="section-label">Extract Playlist</div>
+                            <div class="input-row">
+                                <div class="field-wrap flex-1">
+                                    <label class="field-label">Playlist URL</label>
+                                    <div class="field-inner">
+                                        <i data-lucide="list-video" class="field-icon"></i>
+                                        <input type="text" id="playlistUrl" placeholder="https://youtube.com/playlist?list=..." autocomplete="off">
+                                    </div>
+                                </div>
+                                <button id="extractPlaylistBtn" class="btn btn-primary">
+                                    <i data-lucide="cloud-lightning"></i> Extract
+                                </button>
+                            </div>
+                            <p class="field-hint mt-2">Displays 50 songs per page with thumbnails. Select which songs to download.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Playlist Selection Panel (appears after extraction) -->
+                <div id="playlistSelection" class="playlist-selection-panel hidden">
+                    <div class="card">
+                        <div class="card-header with-actions">
+                            <div class="card-header-left">
+                                <i data-lucide="list-video" class="header-icon"></i>
+                                <div>
+                                    <h3 class="card-header-title" id="playlistTitle">Playlist Selection</h3>
+                                    <p class="card-header-sub" id="playlistSubtitle">Pilih lagu yang ingin diunduh</p>
+                                </div>
+                            </div>
+                            <div class="bulk-actions">
+                                <button id="selectAllBtn" class="btn btn-outline btn-small">Pilih Halaman</button>
+                                <button id="selectNoneBtn" class="btn btn-outline btn-small">Bersihkan</button>
+                                <button id="removeSelectedBtn" class="btn btn-danger btn-small">Eliminasi Terpilih</button>
+                                <button id="downloadSelectedBtn" class="btn btn-success btn-small">Download Terpilih</button>
+                            </div>
+                        </div>
+
+                        <div class="card-body">
+                            <div class="playlist-pagination top">
+                                <button id="prevPageBtn" class="btn btn-outline btn-small pag-btn">‹ Sebelumnya</button>
+                                <span class="page-info" id="pageInfo">Halaman 1 / 1</span>
+                                <button id="nextPageBtn" class="btn btn-outline btn-small pag-btn">Selanjutnya ›</button>
+                            </div>
+
+                            <div class="playlist-grid" id="playlistGrid">
+                                <!-- Song cards injected here -->
+                            </div>
+
+                            <div class="playlist-pagination bottom">
+                                <button id="prevPageBtn2" class="btn btn-outline btn-small pag-btn">‹ Sebelumnya</button>
+                                <span class="page-info" id="pageInfo2">Halaman 1 / 1</span>
+                                <button id="nextPageBtn2" class="btn btn-outline btn-small pag-btn">Selanjutnya ›</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Batch Progress -->
-                <div id="batchProgress" class="batch-progress hidden">
-                    <div class="progress-header">
-                        <div class="progress-title">
-                            <i data-lucide="activity"></i>
-                            <h3>Processing Queue</h3>
+                <div id="batchProgress" class="batch-progress-panel hidden">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="progress-header">
+                                <div class="progress-title">
+                                    <i data-lucide="activity"></i>
+                                    <h3>Processing Queue</h3>
+                                </div>
+                                <button id="cancelBatchBtn" class="btn btn-danger btn-small">
+                                    <i data-lucide="x"></i> Cancel
+                                </button>
+                            </div>
+
+                            <div class="progress-wrap mt-4">
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar" id="progressBar"></div>
+                                </div>
+                                <div class="progress-stats mt-2">
+                                    <span id="progressText">0 / 0 completed</span>
+                                    <span id="progressPercent">0%</span>
+                                </div>
+                            </div>
+
+                            <div class="batch-log-wrap mt-4">
+                                <div id="batchLog" class="batch-log"></div>
+                            </div>
                         </div>
-                        <button id="cancelBatchBtn" class="btn btn-small btn-danger">
-                            <i data-lucide="x"></i> Cancel
-                        </button>
-                    </div>
-                    
-                    <div class="progress-bar-container">
-                        <div class="progress-bar" id="progressBar"></div>
-                    </div>
-                    
-                    <div class="progress-stats">
-                        <span id="progressText">0 / 0 completed</span>
-                        <span id="progressPercent">0%</span>
-                    </div>
-
-                    <div id="batchLog" class="batch-log">
-                        <!-- Log entries will appear here -->
                     </div>
                 </div>
-            </div>
-
-            <div id="downloadLoading" class="loading hidden">
-                <div class="spinner"></div>
-                <p>Converting audio...</p>
-            </div>
-
-            <div id="errorMessage" class="error-box hidden">
-                <i data-lucide="alert-circle" class="error-icon"></i>
-                <div class="error-content">
-                    <p id="errorText"></p>
-                </div>
-                <button id="closeError" class="btn btn-icon btn-ghost">
-                    <i data-lucide="x"></i>
-                </button>
-            </div>
+            </section>
         </main>
 
-        <footer>
-            <p class="note">For personal use only. Respect copyright laws.</p>
+        <footer class="shell-footer">
+            <p class="foot-note">For personal use only. Respect copyright laws and YouTube Terms of Service.</p>
         </footer>
     </div>
 
     <script src="script.js"></script>
     <script>
-        // Initialize Lucide icons
         lucide.createIcons();
     </script>
 </body>

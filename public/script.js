@@ -30,6 +30,22 @@ const uploadArea = document.getElementById('uploadArea');
 const playlistUrlInput = document.getElementById('playlistUrl'); // Added
 const extractPlaylistBtn = document.getElementById('extractPlaylistBtn'); // Added
 
+// Playlist selection elements
+const playlistSelection = document.getElementById('playlistSelection');
+const playlistGrid = document.getElementById('playlistGrid');
+const playlistTitle = document.getElementById('playlistTitle');
+const playlistSubtitle = document.getElementById('playlistSubtitle');
+const pageInfo = document.getElementById('pageInfo');
+const pageInfo2 = document.getElementById('pageInfo2');
+const prevPageBtn = document.getElementById('prevPageBtn');
+const nextPageBtn = document.getElementById('nextPageBtn');
+const prevPageBtn2 = document.getElementById('prevPageBtn2');
+const nextPageBtn2 = document.getElementById('nextPageBtn2');
+const selectAllBtn = document.getElementById('selectAllBtn');
+const selectNoneBtn = document.getElementById('selectNoneBtn');
+const removeSelectedBtn = document.getElementById('removeSelectedBtn');
+const downloadSelectedBtn = document.getElementById('downloadSelectedBtn');
+
 // Validate YouTube URL format
 function isValidYouTubeUrl(url) {
     if (!url || typeof url !== 'string') return false;
@@ -303,8 +319,8 @@ videoUrlInput.addEventListener('input', () => {
 // ==================== BATCH DOWNLOAD FUNCTIONS ====================
 
 // Tab switching
-const tabBtns = document.querySelectorAll('.tab-btn');
-const tabContents = document.querySelectorAll('.tab-content');
+const tabBtns = document.querySelectorAll('.tab');
+const tabContents = document.querySelectorAll('.tab-panel');
 
 tabBtns.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -316,7 +332,38 @@ tabBtns.forEach(btn => {
         
         // Update active tab content
         tabContents.forEach(content => content.classList.remove('active'));
-        document.getElementById(`${tabName}Tab`).classList.add('active');
+        document.getElementById(`tab-${tabName}`).classList.add('active');
+        
+        // When switching away from batch tab, hide playlist selection UI
+        if (tabName !== 'batch') {
+            playlistSelection.classList.add('hidden');
+        }
+    });
+});
+
+// Sub-tab switching within Batch tab
+const subTabBtns = document.querySelectorAll('.sub-tab');
+const subTabContents = document.querySelectorAll('.sub-panel');
+
+const subTabPanelMap = {
+    manual: 'panel-manual',
+    playlist: 'panel-playlist'
+};
+
+subTabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        const subTabName = btn.dataset.subtab;
+        
+        subTabBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        subTabContents.forEach(content => content.classList.remove('active'));
+        document.getElementById(subTabPanelMap[subTabName]).classList.add('active');
+        
+        // Hide playlist selection when switching to manual batch sub-tab
+        if (subTabName === 'manual') {
+            playlistSelection.classList.add('hidden');
+        }
     });
 });
 
@@ -370,6 +417,15 @@ function resetBatchUI() {
 let batchCancelled = false;
 let currentJobId = null;
 let pollInterval = null;
+
+// Playlist state
+let currentPlaylist = [];
+let currentPlaylistPage = 1;
+let currentPlaylistLimit = 50;
+let currentPlaylistTotal = 0;
+let currentPlaylistTotalPages = 1;
+let currentPlaylistUrl = '';
+let selectedSongIds = new Set();
 
 async function startBatchDownload() {
     let urls = [];
@@ -612,7 +668,110 @@ cancelBatchBtn.addEventListener('click', async () => {
     }
 });
 
-// Extract Playlist
+// Escape HTML for safe display
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// Fetch a specific page of playlist songs from backend
+async function fetchPlaylistPage(url, page, limit) {
+    const response = await fetch(`/api/playlist?url=${encodeURIComponent(url)}&page=${page}&limit=${limit}`);
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.error || 'Failed to fetch playlist page');
+    }
+
+    if (!data.songs || data.songs.length === 0) {
+        throw new Error('No songs found on this page');
+    }
+
+    currentPlaylist = data.songs;
+    currentPlaylistPage = data.page || 1;
+    currentPlaylistLimit = data.limit || 50;
+    currentPlaylistTotal = data.total || 0;
+    currentPlaylistTotalPages = data.totalPages || 1;
+
+    playlistTitle.textContent = 'Playlist Selection';
+    playlistSubtitle.textContent = `${data.total} lagu ditemukan — pilih lagu yang ingin diunduh`;
+
+    renderPlaylist();
+}
+
+// Render playlist songs grid
+function renderPlaylist() {
+    const start = (currentPlaylistPage - 1) * currentPlaylistLimit;
+    const end = start + currentPlaylistLimit;
+    const pageSongs = currentPlaylist.slice(start, end);
+
+    playlistGrid.innerHTML = '';
+
+    pageSongs.forEach(song => {
+        const isSelected = selectedSongIds.has(song.id);
+        const card = document.createElement('div');
+        card.className = `playlist-card ${isSelected ? 'selected' : ''}`;
+        card.innerHTML = `
+            <input type="checkbox" class="playlist-checkbox" data-id="${song.id}" ${isSelected ? 'checked' : ''}>
+            <img src="${song.thumbnail || 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27240%27 height=%27135%27%3E%3Crect width=%27240%27 height=%27135%27 fill=%27%231a1a1e%27/%3E%3C/svg%3E'}" alt="${escapeHtml(song.title)}" class="playlist-thumbnail" loading="lazy">
+            <div class="playlist-duration-badge">${song.duration}</div>
+            <div class="playlist-song-info">
+                <span class="playlist-song-position">#${song.position}</span>
+                <h4 class="playlist-song-title">${escapeHtml(song.title)}</h4>
+            </div>
+            <div class="playlist-song-actions">
+                <button class="btn btn-download-individual" data-url="${encodeURIComponent(song.url)}" data-title="${escapeHtml(song.title)}">
+                    <i data-lucide="download"></i> Download
+                </button>
+            </div>
+        `;
+        playlistGrid.appendChild(card);
+    });
+
+    if (window.lucide) lucide.createIcons({ root: playlistGrid });
+
+    // Pagination info
+    const totalPages = currentPlaylistTotalPages || 1;
+    const showingStart = Math.min(start + 1, currentPlaylistTotal);
+    const showingEnd = Math.min(end, currentPlaylistTotal);
+    const infoText = `Halaman ${currentPlaylistPage} / ${totalPages} (${showingStart}-${showingEnd} dari ${currentPlaylistTotal} lagu)`;
+
+    pageInfo.textContent = infoText;
+    if (pageInfo2) pageInfo2.textContent = infoText;
+
+    prevPageBtn.disabled = currentPlaylistPage <= 1;
+    nextPageBtn.disabled = currentPlaylistPage >= totalPages || currentPlaylistTotal === 0;
+    if (prevPageBtn2) prevPageBtn2.disabled = prevPageBtn.disabled;
+    if (nextPageBtn2) nextPageBtn2.disabled = nextPageBtn.disabled;
+
+    updateBulkButtons();
+}
+
+function updateBulkButtons() {
+    const pageStart = (currentPlaylistPage - 1) * currentPlaylistLimit;
+    const pageEnd = pageStart + currentPlaylistLimit;
+    const pageSongs = currentPlaylist.slice(pageStart, pageEnd);
+    const allOnPageSelected = pageSongs.length > 0 && pageSongs.every(s => selectedSongIds.has(s.id));
+    const count = selectedSongIds.size;
+
+    selectAllBtn.textContent = allOnPageSelected ? 'Batal Pilih Halaman' : 'Pilih Semua Halaman';
+    removeSelectedBtn.textContent = `Eliminasi Terpilih (${count})`;
+    downloadSelectedBtn.textContent = `Download Terpilih (${count})`;
+    downloadSelectedBtn.disabled = count === 0;
+    removeSelectedBtn.disabled = count === 0;
+}
+
+function toggleSelection(songId) {
+    if (selectedSongIds.has(songId)) {
+        selectedSongIds.delete(songId);
+    } else {
+        selectedSongIds.add(songId);
+    }
+    renderPlaylist();
+}
+
+// Extract Playlist - now shows song list with thumbnails
 if (extractPlaylistBtn) {
     extractPlaylistBtn.addEventListener('click', async () => {
         const url = playlistUrlInput.value.trim();
@@ -627,35 +786,29 @@ if (extractPlaylistBtn) {
         if (window.lucide) lucide.createIcons({ root: extractPlaylistBtn });
 
         try {
-            const response = await fetch(`/api/playlist?url=${encodeURIComponent(url)}`);
-            const data = await response.json();
+            // Reset state
+            currentPlaylist = [];
+            currentPlaylistPage = 1;
+            selectedSongIds = new Set();
+            currentPlaylistUrl = url;
 
-            if (!response.ok) {
-                throw new Error(data.error || 'Failed to extract playlist');
-            }
+            await fetchPlaylistPage(url, 1, 50);
 
-            if (data.urls && data.urls.length > 0) {
-                const currentUrls = batchUrlsInput.value ? batchUrlsInput.value + '\n' : '';
-                batchUrlsInput.value = currentUrls + data.urls.join('\n');
-                playlistUrlInput.value = '';
-                
-                // Show temporary success feedback
-                extractPlaylistBtn.innerHTML = '<i data-lucide="check"></i> Added ' + data.urls.length + ' URLs!';
-                extractPlaylistBtn.classList.add('btn-success');
-                extractPlaylistBtn.classList.remove('btn-outline');
+            playlistSelection.classList.remove('hidden');
+            playlistUrlInput.value = '';
+
+            extractPlaylistBtn.innerHTML = '<i data-lucide="check"></i> Extracted!';
+            extractPlaylistBtn.classList.add('btn-success');
+            extractPlaylistBtn.classList.remove('btn-outline');
+            if (window.lucide) lucide.createIcons({ root: extractPlaylistBtn });
+
+            setTimeout(() => {
+                extractPlaylistBtn.innerHTML = originalHtml;
+                extractPlaylistBtn.classList.remove('btn-success');
+                extractPlaylistBtn.classList.add('btn-outline');
+                extractPlaylistBtn.disabled = false;
                 if (window.lucide) lucide.createIcons({ root: extractPlaylistBtn });
-                
-                setTimeout(() => {
-                    extractPlaylistBtn.innerHTML = originalHtml;
-                    extractPlaylistBtn.classList.remove('btn-success');
-                    extractPlaylistBtn.classList.add('btn-outline');
-                    extractPlaylistBtn.disabled = false;
-                    if (window.lucide) lucide.createIcons({ root: extractPlaylistBtn });
-                }, 3000);
-                return;
-            } else {
-                throw new Error('No valid URLs found in playlist');
-            }
+            }, 2000);
 
         } catch (error) {
             console.error('Playlist extraction error:', error);
@@ -667,3 +820,114 @@ if (extractPlaylistBtn) {
         if (window.lucide) lucide.createIcons({ root: extractPlaylistBtn });
     });
 }
+
+// Playlist checkbox event delegation
+playlistGrid.addEventListener('change', (e) => {
+    if (e.target.classList.contains('playlist-checkbox')) {
+        toggleSelection(e.target.dataset.id);
+    }
+});
+
+// Download individual song
+playlistGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.btn-download-individual');
+    if (btn) {
+        const url = btn.dataset.url;
+        const title = btn.dataset.title;
+        const downloadUrl = `/api/download?url=${decodeURIComponent(url)}&format=audio`;
+        
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = '';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+});
+
+// Select all / none on current page
+selectAllBtn.addEventListener('click', () => {
+    const start = (currentPlaylistPage - 1) * currentPlaylistLimit;
+    const end = start + currentPlaylistLimit;
+    const pageSongs = currentPlaylist.slice(start, end);
+    const allSelected = pageSongs.every(s => selectedSongIds.has(s.id));
+
+    if (allSelected) {
+        pageSongs.forEach(s => selectedSongIds.delete(s.id));
+    } else {
+        pageSongs.forEach(s => selectedSongIds.add(s.id));
+    }
+    renderPlaylist();
+});
+
+selectNoneBtn.addEventListener('click', () => {
+    selectedSongIds = new Set();
+    renderPlaylist();
+});
+
+// Remove selected from playlist
+removeSelectedBtn.addEventListener('click', () => {
+    if (selectedSongIds.size === 0) return;
+    if (!confirm(`Yakin ingin menghapus ${selectedSongIds.size} lagu dari daftar?`)) return;
+
+    currentPlaylist = currentPlaylist.filter(s => !selectedSongIds.has(s.id));
+    selectedSongIds = new Set();
+
+    if (currentPlaylist.length === 0) {
+        playlistSelection.classList.add('hidden');
+        return;
+    }
+
+    // Adjust page if out of range
+    const totalPages = Math.ceil(currentPlaylist.length / currentPlaylistLimit) || 1;
+    if (currentPlaylistPage > totalPages) {
+        currentPlaylistPage = totalPages;
+    }
+
+    renderPlaylist();
+});
+
+// Download selected songs via batch
+downloadSelectedBtn.addEventListener('click', () => {
+    const selectedUrls = currentPlaylist
+        .filter(s => selectedSongIds.has(s.id))
+        .map(s => s.url);
+
+    if (selectedUrls.length === 0) {
+        alert('Pilih minimal satu lagu');
+        return;
+    }
+
+    // Hide playlist selection and show batch progress
+    playlistSelection.classList.add('hidden');
+    batchUrlsInput.value = selectedUrls.join('\n');
+    startBatchDownload();
+});
+
+// Pagination
+async function goToPage(page) {
+    if (!currentPlaylistUrl) return;
+    if (page < 1) return;
+    try {
+        await fetchPlaylistPage(currentPlaylistUrl, page, currentPlaylistLimit);
+    } catch (error) {
+        console.error('Page navigation error:', error);
+        alert(error.message);
+    }
+}
+
+prevPageBtn.addEventListener('click', () => {
+    goToPage(currentPlaylistPage - 1);
+});
+
+nextPageBtn.addEventListener('click', () => {
+    goToPage(currentPlaylistPage + 1);
+});
+
+prevPageBtn2.addEventListener('click', () => {
+    goToPage(currentPlaylistPage - 1);
+});
+
+nextPageBtn2.addEventListener('click', () => {
+    goToPage(currentPlaylistPage + 1);
+});
