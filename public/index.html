@@ -33,6 +33,9 @@
                 <a href="#" class="btn-ghost" title="Legal">
                     <i data-lucide="file-text"></i>
                 </a>
+                <button id="openDonationBtn" class="btn-ghost" title="Donasi">
+                    <i data-lucide="heart"></i>
+                </button>
             </div>
         </header>
 
@@ -142,11 +145,11 @@
             <section id="tab-batch" class="tab-panel hidden">
                 <!-- Sub-tabs -->
                 <div class="sub-tabs-wrap">
-                    <button class="sub-tab" data-subtab="manual">
+                    <button class="sub-tab active" data-subtab="manual">
                         <i data-lucide="file-text"></i>
                         <span>Manual Batch</span>
                     </button>
-                    <button class="sub-tab active" data-subtab="playlist">
+                    <button class="sub-tab" data-subtab="playlist">
                         <i data-lucide="list-video"></i>
                         <span>Playlist Downloader</span>
                     </button>
@@ -283,7 +286,112 @@ https://youtu.be/..."
             </section>
         </main>
 
+        <!-- Donation Modal -->
+        <div id="donationModal" class="modal hidden">
+            <div class="modal-backdrop" id="closeDonationBtn"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title">Donasi</h2>
+                    <button id="closeDonationModalBtn" class="btn-icon-close">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p class="donation-desc">Bantu kami mengembangkan aplikasi ini dengan memberikan donasi. Setiap sumbangsih sangat berarti!</p>
+                    
+                    <div class="donation-methods">
+                        <h3 class="methods-title">Pilih Metode Donasi</h3>
+                        <div class="methods-grid">
+                            <!-- Saweria -->
+                            <button class="method-card" onclick="openDonationLink('https://saweria.co/fattahkun04')">
+                                <div class="method-icon">
+                                    <i data-lucide="gift"></i>
+                                </div>
+                                <div class="method-info">
+                                    <div class="method-name">Saweria</div>
+                                    <div class="method-desc">Donasi lokal Indonesia</div>
+                                </div>
+                                <i data-lucide="external-link" class="method-arrow"></i>
+                            </button>
+
+                            <!-- Trakteer -->
+                            <button class="method-card" onclick="openDonationLink('https://trakteer.id/fattahkun04')">
+                                <div class="method-icon">
+                                    <i data-lucide="coffee"></i>
+                                </div>
+                                <div class="method-info">
+                                    <div class="method-name">Trakteer</div>
+                                    <div class="method-desc">Kopi untuk pengembang</div>
+                                </div>
+                                <i data-lucide="external-link" class="method-arrow"></i>
+                            </button>
+
+                            <!-- Ko-fi -->
+                            <button class="method-card" onclick="openDonationLink('https://ko-fi.com/fattahkun04')">
+                                <div class="method-icon">
+                                    <i data-lucide="cup"></i>
+                                </div>
+                                <div class="method-info">
+                                    <div class="method-name">Ko-fi</div>
+                                    <div class="method-desc">Internasional</div>
+                                </div>
+                                <i data-lucide="external-link" class="method-arrow"></i>
+                            </button>
+
+                            <!-- PayPal -->
+                            <button class="method-card" onclick="openDonationLink('https://paypal.me/fattahkun04')">
+                                <div class="method-icon">
+                                    <i data-lucide="credit-card"></i>
+                                </div>
+                                <div class="method-info">
+                                    <div class="method-name">PayPal</div>
+                                    <div class="method-desc">Global payment</div>
+                                </div>
+                                <i data-lucide="external-link" class="method-arrow"></i>
+                            </button>
+
+                            <!-- Crypto -->
+                            <button class="method-card" onclick="openDonationLink('https://crypto.com/fattahkun04')">
+                                <div class="method-icon">
+                                    <i data-lucide="bitcoin"></i>
+                                </div>
+                                <div class="method-info">
+                                    <div class="method-name">Cryptocurrency</div>
+                                    <div class="method-desc">BTC, ETH, USDT</div>
+                                </div>
+                                <i data-lucide="external-link" class="method-arrow"></i>
+                            </button>
+
+                            <!-- Bank Transfer -->
+                            <button class="method-card" onclick="openDonationLink('mailto:fattahkun04@dotcom.com?subject=Donasi%20YT%20Downloader')">
+                                <div class="method-icon">
+                                    <i data-lucide="banknote"></i>
+                                </div>
+                                <div class="method-info">
+                                    <div class="method-name">Transfer Bank</div>
+                                    <div class="method-desc">Kontak via email</div>
+                                </div>
+                                <i data-lucide="external-link" class="method-arrow"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="donation-footer">
+                        <p class="donation-note">Terima kasih atas dukungan Anda! ❤️</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <footer class="shell-footer">
+            <p class="foot-note">For personal use only. Respect copyright laws.</p>
+            <p class="foot-note" style="margin-top: 4px; font-size: 0.75rem;">
+                <button id="footerDonateBtn" class="btn-ghost" style="padding: 4px; margin-left: 8px; vertical-align: middle;" title="Donasi">
+                    <i data-lucide="heart" style="width: 14px; height: 14px;"></i>
+                </button>
+                Donasi &amp; Dukungan
+            </p>
+        </footer>
             <p class="foot-note">For personal use only. Respect copyright laws and YouTube Terms of Service.</p>
         </footer>
     </div>
